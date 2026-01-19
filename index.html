@@ -1,0 +1,1572 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="initial-scale=1,user-scalable=no,maximum-scale=1,width=device-width">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <title>WebGIS - Peta Sebaran Masjid DIY</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: #f8f9fa;
+    }
+
+    html,
+    body,
+    #map {
+      height: 100%;
+      width: 100%;
+    }
+
+    /* Header */
+    .header {
+      background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+      color: white;
+      padding: 20px 25px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+      position: relative;
+      z-index: 1001;
+    }
+
+    .header h1 {
+      margin-bottom: 10px;
+      font-size: 28px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-weight: 700;
+    }
+
+    .header h1 i {
+      color: #fff;
+      background: rgba(255, 255, 255, 0.2);
+      padding: 10px;
+      border-radius: 10px;
+    }
+
+    .header p {
+      font-size: 15px;
+      opacity: 0.95;
+      max-width: 800px;
+      line-height: 1.6;
+      font-weight: 400;
+    }
+
+    /* Container */
+    .container {
+      display: flex;
+      height: calc(100vh - 110px);
+      position: relative;
+    }
+
+    /* Sidebar */
+    .sidebar {
+      width: 340px;
+      background: white;
+      padding: 20px;
+      overflow-y: auto;
+      box-shadow: 4px 0 20px rgba(0, 0, 0, 0.1);
+      border-right: 1px solid #e9ecef;
+      transition: transform 0.3s ease;
+      z-index: 1000;
+    }
+
+    /* PANEL DESIGN */
+    .panel {
+      background: white;
+      border-radius: 12px;
+      padding: 18px;
+      box-shadow: 0 3px 12px rgba(0, 0, 0, 0.08);
+      border: 1px solid #e9ecef;
+      margin-bottom: 20px;
+    }
+
+    .panel h2 {
+      color: #2c3e50;
+      font-size: 18px;
+      margin-bottom: 15px;
+      padding-bottom: 10px;
+      border-bottom: 2px solid #4facfe;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 600;
+    }
+
+    /* =========== STATISTIK SIMPLE & CLEAN =========== */
+    .stats-panel {
+      background: linear-gradient(135deg, #ffffff, #f8fbff);
+      border-radius: 14px;
+      padding: 20px;
+      box-shadow: 0 5px 20px rgba(79, 172, 254, 0.1);
+      border: 1px solid #e1f0ff;
+      margin-bottom: 20px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .stats-panel:before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 4px;
+      background: linear-gradient(90deg, #4facfe, #00f2fe);
+    }
+
+    .stats-panel h2 {
+      color: #2c3e50;
+      font-size: 18px;
+      margin-bottom: 20px;
+      padding-bottom: 12px;
+      border-bottom: 2px solid #e1f0ff;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-weight: 600;
+    }
+
+    .stats-panel h2 i {
+      color: #4facfe;
+      background: rgba(79, 172, 254, 0.1);
+      padding: 8px;
+      border-radius: 8px;
+    }
+
+    /* Container Kartu Statistik - HANYA 2 */
+    .stats-container {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+
+    /* Kartu Statistik Sederhana */
+    .stat-card {
+      background: #ffffff;
+      padding: 20px 15px;
+      border-radius: 12px;
+      text-align: center;
+      transition: all 0.3s ease;
+      border: 1.5px solid #e9ecef;
+      position: relative;
+      overflow: hidden;
+      min-height: 110px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .stat-card:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.1);
+      border-color: #4facfe;
+    }
+
+    .stat-card:nth-child(1):hover {
+      border-color: #4facfe;
+    }
+
+    .stat-card:nth-child(2):hover {
+      border-color: #2ecc71;
+    }
+
+    /* Ikon Minimalis */
+    .stat-icon {
+      font-size: 24px;
+      margin-bottom: 12px;
+      height: 50px;
+      width: 50px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 50%;
+      background: rgba(79, 172, 254, 0.1);
+      color: #4facfe;
+    }
+
+    .stat-card:nth-child(1) .stat-icon {
+      background: rgba(79, 172, 254, 0.15);
+      color: #4facfe;
+    }
+
+    .stat-card:nth-child(2) .stat-icon {
+      background: rgba(46, 204, 113, 0.15);
+      color: #2ecc71;
+    }
+
+    /* Nilai Statistik - CLEAN */
+    .stat-value {
+      font-size: 32px;
+      font-weight: 700;
+      color: #2c3e50;
+      display: block;
+      margin-bottom: 5px;
+      line-height: 1;
+      font-family: 'Segoe UI', 'Roboto', sans-serif;
+      transition: all 0.3s ease;
+    }
+
+    .stat-card:nth-child(1) .stat-value {
+      color: #4facfe;
+    }
+
+    .stat-card:nth-child(2) .stat-value {
+      color: #2ecc71;
+    }
+
+    /* Label Statistik - CLEAN */
+    .stat-label {
+      font-size: 13px;
+      color: #718096;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      font-weight: 600;
+      position: relative;
+      z-index: 2;
+    }
+
+    /* =========== SATU TOMBOL SAJA =========== */
+    .stats-action {
+      display: flex;
+      margin-top: 10px;
+    }
+
+    .stats-btn {
+      flex: 1;
+      padding: 14px;
+      border: none;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #4facfe, #00f2fe);
+      color: white;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      font-size: 15px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .stats-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 20px rgba(79, 172, 254, 0.25);
+      background: linear-gradient(135deg, #3a9dfd, #00d9e6);
+    }
+
+    .stats-btn:active {
+      transform: translateY(0);
+    }
+
+    .stats-btn i {
+      font-size: 16px;
+    }
+
+    /* Mode aktif untuk tombol */
+    .stats-btn.active {
+      background: linear-gradient(135deg, #2ecc71, #27ae60);
+    }
+
+    .stats-btn.active:hover {
+      background: linear-gradient(135deg, #27ae60, #219653);
+    }
+
+    /* WILAYAH CONTROL */
+    .region-control-item {
+      display: flex;
+      align-items: center;
+      padding: 12px;
+      margin-bottom: 8px;
+      background: #f8f9fa;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      border: 1px solid #e9ecef;
+    }
+
+    .region-control-item:hover {
+      background: #edf2f7;
+      transform: translateX(3px);
+      border-color: #4facfe;
+    }
+
+    .region-control-item.active {
+      background: white;
+      border-color: #4facfe;
+      box-shadow: 0 4px 12px rgba(79, 172, 254, 0.1);
+      transform: translateX(3px);
+    }
+
+    .region-color-box {
+      width: 20px;
+      height: 20px;
+      border-radius: 4px;
+      margin-right: 12px;
+      border: 1px solid #ddd;
+    }
+
+    .region-info {
+      flex-grow: 1;
+      min-width: 0;
+    }
+
+    .region-name {
+      font-size: 14px;
+      color: #2c3e50;
+      font-weight: 500;
+      margin-bottom: 3px;
+    }
+
+    .region-stats {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 11px;
+    }
+
+    .region-count {
+      background: #4facfe;
+      color: white;
+      padding: 2px 6px;
+      border-radius: 8px;
+      font-weight: 600;
+    }
+
+    .region-area {
+      color: #718096;
+    }
+
+    .zoom-btn {
+      background: transparent;
+      border: 1px solid #4facfe;
+      color: #4facfe;
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      flex-shrink: 0;
+      font-size: 12px;
+    }
+
+    .zoom-btn:hover {
+      background: #4facfe;
+      color: white;
+    }
+
+    /* Legend */
+    .legend-item {
+      display: flex;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+
+    .legend-color {
+      width: 20px;
+      height: 20px;
+      border-radius: 4px;
+      margin-right: 12px;
+      border: 1px solid #ddd;
+    }
+
+    .legend-label {
+      font-size: 14px;
+      color: #333;
+    }
+
+    .legend-icon {
+      width: 20px;
+      height: 20px;
+      margin-right: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .legend-icon img {
+      width: 18px;
+      height: 18px;
+    }
+
+    /* Information Panel */
+    .info-panel {
+      font-size: 14px;
+      color: #555;
+      line-height: 1.5;
+    }
+
+    .info-panel p {
+      margin-bottom: 10px;
+    }
+
+    /* Footer */
+    .footer {
+      position: absolute;
+      bottom: 10px;
+      right: 10px;
+      background: rgba(255, 255, 255, 0.95);
+      padding: 8px 15px;
+      border-radius: 6px;
+      font-size: 12px;
+      color: #333;
+      z-index: 1000;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+      border: 1px solid #e9ecef;
+    }
+
+    /* Toggle Sidebar Button */
+    .toggle-sidebar {
+      position: absolute;
+      top: 120px;
+      left: 350px;
+      background: white;
+      border: none;
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+      z-index: 1000;
+      color: #4facfe;
+      font-size: 16px;
+    }
+
+    .toggle-sidebar:hover {
+      background: #f8f9fa;
+      transform: scale(1.05);
+    }
+
+    /* Reset Button */
+    .reset-north {
+      position: absolute;
+      bottom: 80px;
+      right: 20px;
+      background: white;
+      border: none;
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+      z-index: 1000;
+      color: #4facfe;
+      font-size: 16px;
+    }
+
+    .reset-north:hover {
+      background: #f8f9fa;
+      transform: scale(1.05);
+    }
+
+    /* =========== KOMPAS DI PETA =========== */
+    /* Leaflet Control Compass */
+    .leaflet-control.compass-control {
+      background: white;
+      border-radius: 8px;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
+      border: 1px solid #ddd;
+      overflow: hidden;
+    }
+
+    .leaflet-control.compass-control .compass-wrapper {
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .leaflet-control.compass-control .compass {
+      width: 60px;
+      height: 60px;
+      position: relative;
+      background: linear-gradient(135deg, #f8f9fa, #ffffff);
+      border-radius: 50%;
+      border: 2px solid #4facfe;
+      box-shadow: inset 0 0 10px rgba(0, 0, 0, 0.1);
+    }
+
+    .leaflet-control.compass-control .compass-direction {
+      position: absolute;
+      font-weight: bold;
+      font-size: 11px;
+      color: #2c3e50;
+    }
+
+    .leaflet-control.compass-control .compass-n {
+      top: 3px;
+      left: 50%;
+      transform: translateX(-50%);
+      color: #e74c3c;
+    }
+
+    .leaflet-control.compass-control .compass-e {
+      top: 50%;
+      right: 3px;
+      transform: translateY(-50%);
+      color: #2ecc71;
+    }
+
+    .leaflet-control.compass-control .compass-s {
+      bottom: 3px;
+      left: 50%;
+      transform: translateX(-50%);
+      color: #3498db;
+    }
+
+    .leaflet-control.compass-control .compass-w {
+      top: 50%;
+      left: 3px;
+      transform: translateY(-50%);
+      color: #f39c12;
+    }
+
+    .leaflet-control.compass-control .compass-needle {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 2px;
+      height: 25px;
+      background: #e74c3c;
+      transform-origin: center 5px;
+      transform: translate(-50%, -50%);
+      transition: transform 0.3s ease;
+      z-index: 2;
+    }
+
+    .leaflet-control.compass-control .compass-needle:before {
+      content: '';
+      position: absolute;
+      top: -4px;
+      left: 50%;
+      width: 0;
+      height: 0;
+      border-left: 4px solid transparent;
+      border-right: 4px solid transparent;
+      border-bottom: 8px solid #e74c3c;
+      transform: translateX(-50%);
+    }
+
+    .leaflet-control.compass-control .compass-center {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 8px;
+      height: 8px;
+      background: #e74c3c;
+      border-radius: 50%;
+      transform: translate(-50%, -50%);
+      z-index: 3;
+    }
+
+    .leaflet-control.compass-control .compass-line {
+      position: absolute;
+      background: #ddd;
+    }
+
+    .leaflet-control.compass-control .compass-line.ns {
+      width: 1px;
+      height: 100%;
+      left: 50%;
+      top: 0;
+      transform: translateX(-50%);
+    }
+
+    .leaflet-control.compass-control .compass-line.ew {
+      width: 100%;
+      height: 1px;
+      top: 50%;
+      left: 0;
+      transform: translateY(-50%);
+    }
+
+    .leaflet-control.compass-control .compass-degree {
+      margin-top: 5px;
+      font-size: 11px;
+      color: #718096;
+      font-weight: 600;
+      text-align: center;
+      min-width: 40px;
+    }
+
+    /* Hover effect untuk kompas */
+    .leaflet-control.compass-control:hover {
+      background: #f8f9fa;
+      border-color: #4facfe;
+      cursor: pointer;
+    }
+
+    /* Responsive */
+    @media (max-width: 768px) {
+      .container {
+        flex-direction: column;
+      }
+      
+      .sidebar {
+        width: 100%;
+        height: auto;
+        max-height: 40vh;
+        padding: 15px;
+      }
+      
+      .header h1 {
+        font-size: 24px;
+      }
+      
+      .toggle-sidebar {
+        left: 15px;
+        top: 100px;
+      }
+      
+      /* Responsive untuk stats */
+      .stats-container {
+        gap: 12px;
+      }
+      
+      .stat-card {
+        padding: 16px 12px;
+        min-height: 100px;
+      }
+      
+      .stat-value {
+        font-size: 28px;
+      }
+      
+      .stat-icon {
+        width: 44px;
+        height: 44px;
+        font-size: 20px;
+      }
+      
+      .stats-btn {
+        padding: 12px;
+        font-size: 14px;
+      }
+      
+      /* Kompas lebih kecil di mobile */
+      .leaflet-control.compass-control .compass {
+        width: 50px;
+        height: 50px;
+      }
+      
+      .leaflet-control.compass-control .compass-direction {
+        font-size: 10px;
+      }
+    }
+
+    @media (max-width: 480px) {
+      .stats-container {
+        grid-template-columns: 1fr;
+        gap: 10px;
+      }
+      
+      .stat-card {
+        min-height: 90px;
+      }
+      
+      .stat-value {
+        font-size: 26px;
+      }
+      
+      .stats-panel h2 {
+        font-size: 16px;
+      }
+    }
+
+    /* Leaflet Styling */
+    .leaflet-control-scale {
+      margin-bottom: 20px !important;
+      margin-left: 20px !important;
+      border: 2px solid #4facfe;
+      border-radius: 4px;
+      background: rgba(255, 255, 255, 0.95);
+    }
+
+    .leaflet-popup-content {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      min-width: 260px;
+    }
+
+    .leaflet-popup-content h3 {
+      color: #2c3e50;
+      margin-bottom: 10px;
+      font-size: 16px;
+    }
+  </style>
+</head>
+
+<body>
+  <!-- Header -->
+  <div class="header">
+    <h1><i class="fas fa-map-marked-alt"></i> Peta Sebaran Masjid DIY</h1>
+    <p>WebGIS ini menampilkan lokasi masjid di Daerah Istimewa Yogyakarta beserta batas wilayah kabupaten/kota.</p>
+  </div>
+
+  <!-- Toggle Sidebar Button -->
+  <button class="toggle-sidebar" id="toggleSidebar" title="Toggle Panel">
+    <i class="fas fa-layer-group"></i>
+  </button>
+
+  <!-- Main Container -->
+  <div class="container">
+    <!-- Sidebar -->
+    <div class="sidebar" id="sidebar">
+      <!-- Kontrol Wilayah Panel -->
+      <div class="panel">
+        <h2><i class="fas fa-layer-group"></i> Kontrol Wilayah</h2>
+        <div id="regionControls"></div>
+      </div>
+
+      <!-- Legend Panel -->
+      <div class="panel">
+        <h2><i class="fas fa-palette"></i> Legenda Peta</h2>
+        <div class="legend-item">
+          <div class="legend-color" style="background-color: #FF6B8B;"></div>
+          <div class="legend-label">Kota Yogyakarta</div>
+        </div>
+        <div class="legend-item">
+          <div class="legend-color" style="background-color: #4ECDC4;"></div>
+          <div class="legend-label">Kabupaten Sleman</div>
+        </div>
+        <div class="legend-item">
+          <div class="legend-color" style="background-color: #FFD166;"></div>
+          <div class="legend-label">Kabupaten Bantul</div>
+        </div>
+        <div class="legend-item">
+          <div class="legend-color" style="background-color: #06D6A0;"></div>
+          <div class="legend-label">Kabupaten Kulon Progo</div>
+        </div>
+        <div class="legend-item">
+          <div class="legend-color" style="background-color: #118AB2;"></div>
+          <div class="legend-label">Kabupaten Gunungkidul</div>
+        </div>
+        <div class="legend-item">
+          <div class="legend-icon">
+            <img src="assets/tanda_masjid.png" alt="Masjid" onerror="this.onerror=null; this.parentElement.innerHTML='<i class=&quot;fas fa-mosque&quot; style=&quot;color:#d32f2f&quot;></i>';">
+          </div>
+          <div class="legend-label">Lokasi Masjid</div>
+        </div>
+      </div>
+
+      <!-- =========== STATISTIK SIMPLE - 2 KARTU SAJA =========== -->
+      <div class="stats-panel">
+        <h2><i class="fas fa-chart-simple"></i> Statistik</h2>
+        <div class="stats-container">
+          <div class="stat-card">
+            <div class="stat-icon">
+              <i class="fas fa-mosque"></i>
+            </div>
+            <span class="stat-value" id="totalMasjid">31</span>
+            <span class="stat-label">Total Masjid</span>
+          </div>
+          
+          <div class="stat-card">
+            <div class="stat-icon">
+              <i class="fas fa-map-marked-alt"></i>
+            </div>
+            <span class="stat-value" id="activeRegions">5</span>
+            <span class="stat-label">Wilayah Aktif</span>
+          </div>
+        </div>
+        
+        <!-- SATU TOMBOL SAJA -->
+        <div class="stats-action">
+          <button class="stats-btn" id="toggleVisibility">
+            <i class="fas fa-eye-slash"></i> Sembunyikan Semua
+          </button>
+        </div>
+      </div>
+
+      <!-- Information Panel -->
+      <div class="panel">
+        <h2><i class="fas fa-info-circle"></i> Tentang Peta Ini</h2>
+        <div class="info-panel">
+          <p><strong>WebGIS Sebaran Masjid DIY</strong> menampilkan <span id="infoTotalMasjid">31</span> masjid tersebar di 5 wilayah kabupaten/kota di Daerah Istimewa Yogyakarta.</p>
+          <p><strong>Fungsi:</strong> Pemantauan spasial sebaran fasilitas ibadah dan perencanaan pembangunan.</p>
+          <p><strong>Dibuat oleh:</strong> Luhur Dewanti (24611061) - Sistem Informasi Geografi</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Map Container -->
+    <div id="map"></div>
+  </div>
+
+  <!-- Reset North Button -->
+  <button class="reset-north" id="resetNorth" title="Reset ke arah Utara">
+    <i class="fas fa-compass"></i>
+  </button>
+
+  <!-- Footer -->
+  <div class="footer">
+    <i class="fas fa-user"></i>   Luhur Dewanti (NIM: 24611061)
+  </div>
+
+  <script>
+    // =========== INISIALISASI PETA ===========
+    var map = L.map('map').setView([-7.9, 110.45], 10);
+    
+    // Add Scale Control
+    L.control.scale({ position: 'bottomleft' }).addTo(map);
+    
+    // =========== TILE BASEMAPS ===========
+    var basemap0 = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19,
+      attribution: 'Peta Masjid DIY | Luhur Dewanti (24611061) | Data: OpenStreetMap'
+    });
+
+    var Esri_WorldImagery = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+      attribution: 'Peta Masjid DIY | Luhur Dewanti (24611061) | Data: Esri',
+      maxZoom: 19
+    });
+
+    var CartoDB_Positron = L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
+      attribution: 'Peta Masjid DIY | Luhur Dewanti (24611061) | Data: CARTO',
+      maxZoom: 19
+    });
+
+    var MtbMap = L.tileLayer('https://tile.mtbmap.cz/mtbmap_tiles/{z}/{x}/{y}.png', {
+      attribution: 'Peta Masjid DIY | Luhur Dewanti (24611061) | Data: MTB',
+      maxZoom: 19
+    });
+
+    var Stadia_StamenWatercolor = L.tileLayer('https://tiles.stadiamaps.com/tiles/stamen_watercolor/{z}/{x}/{y}.{ext}', {
+      minZoom: 1,
+      maxZoom: 16,
+      attribution: 'Peta Masjid DIY | Luhur Dewanti (24611061) | Data: Stadia',
+      ext: 'jpg'
+    });
+
+    // Set default basemap
+    basemap0.addTo(map);
+
+    // Base Maps Collection
+    var baseMaps = {
+      'OpenStreetMap': basemap0,
+      'Satellite (Esri)': Esri_WorldImagery,
+      'Peta Terang (CartoDB)': CartoDB_Positron,
+      'Peta Gunung (MTB)': MtbMap,
+      'Peta Seni (Stadia)': Stadia_StamenWatercolor
+    };
+
+    // =========== WARNA WILAYAH ===========
+    var regionColors = {
+      'Kota Yogyakarta': '#FF6B8B',
+      'Sleman': '#4ECDC4',
+      'Bantul': '#FFD166',
+      'Kulon Progo': '#06D6A0',
+      'Gunungkidul': '#118AB2'
+    };
+    
+    // Data wilayah
+    var regionInfo = {
+      'Kota Yogyakarta': { area: '32.5 km²', mosqueCount: 2 },
+      'Sleman': { area: '574.8 km²', mosqueCount: 17 },
+      'Bantul': { area: '506.9 km²', mosqueCount: 7 },
+      'Kulon Progo': { area: '586.3 km²', mosqueCount: 2 },
+      'Gunungkidul': { area: '1,485.4 km²', mosqueCount: 3 }
+    };
+    
+    // =========== DATA MASJID ===========
+    var locations = [
+      // Kota Yogyakarta (2 masjid)
+      { name: "Masjid Gedhe Kauman", lat: -7.803897, lng: 110.364420, region: "Kota Yogyakarta", address: "Jl. Kauman, Ngupasan, Gondomanan, Kota Yogyakarta" },
+      { name: "Masjid Syuhada", lat: -7.782889, lng: 110.374964, region: "Kota Yogyakarta", address: "Jl. I Dewa Nyoman Oka No.13, Kotabaru, Gondokusuman, Kota Yogyakarta" },
+      
+      // Sleman (17 masjid)
+      { name: "Masjid Jamiatul Jannah", lat: -7.6799377, lng: 110.4016052, region: "Sleman", address: "Kembangan, Candibinangun, Pakem, Sleman" },
+      { name: "Masjid Al Ishlah", lat: -7.6814026, lng: 110.4121410, region: "Sleman", address: "Jl. Degolan No.3, Krawitan, Umbulmartani, Ngemplak, Sleman" },
+      { name: "Masjid Baiturrahman", lat: -7.6838217, lng: 110.4191575, region: "Sleman", address: "Jl. Kaliurang No.KM.15, Ngemplak, Umbulmartani, Sleman" },
+      { name: "Masjid Utsman bin Affan", lat: -7.6828433, lng: 110.4169398, region: "Sleman", address: "Jl. Degolan No.3, Ngemplak, Umbulmartani, Sleman" },
+      { name: "Masjid Baitul Wahidin", lat: -7.7368989, lng: 110.3626928, region: "Sleman", address: "Jl. Magelang No.7,5, Mlati Glondong, Sendangadi, Mlati, Sleman" },
+      { name: "Masjid Jami' At Taqwa", lat: -7.7439866, lng: 110.4065867, region: "Sleman", address: "Jl. Piranha Raya No.7, Mladangan, Minomartani, Ngaglik, Sleman" },
+      { name: "Masjid Sultan Agung", lat: -7.7472841, lng: 110.3888993, region: "Sleman", address: "Jl. Melati I No.9, Kentungan, Condongcatur, Depok, Sleman" },
+      { name: "Masjid Nurul At-Qiya", lat: -7.7329410, lng: 110.4030650, region: "Sleman", address: "Jl. Plosokuning Raya No.16, Ploso Kuning II, Minomartani, Ngaglik, Sleman" },
+      { name: "Masjid Baitul Muttaqin", lat: -7.7469865, lng: 110.3970418, region: "Sleman", address: "Jalan Rajawali 3 No.16, Manukan, Condongcatur, Depok, Sleman" },
+      { name: "Masjid Al Muqorrobin", lat: -7.7229098, lng: 110.3124778, region: "Sleman", address: "Kasuran X, Kasuran Wetan, Margomulyo, Seyegan, Sleman" },
+      { name: "Masjid Al Ma'ruf", lat: -7.7343352, lng: 110.3286841, region: "Sleman", address: "Jl. Gajah Mada Jl. Cebongan No.3, Tlogoadi, Mlati, Sleman" },
+      { name: "Masjid Ainul Hikmah", lat: -7.7193311, lng: 110.3354613, region: "Sleman", address: "Jl. Warak Lor, Warak Kidul, Sumberadi, Mlati, Sleman" },
+      { name: "Masjid Besar As-Sa'adah", lat: -7.7309380, lng: 110.3299400, region: "Sleman", address: "Jl. Kebon Agung No.4,5, Tlogoadi, Mlati, Sleman" },
+      { name: "Masjid Darul Falah", lat: -7.7090125, lng: 110.3376316, region: "Sleman", address: "Keboan, Sumberadi, Mlati, Sleman" },
+      { name: "Masjid Al-Hidayah", lat: -7.8077475, lng: 110.4559746, region: "Sleman", address: "Sumber Kidul, Kalitirto, Berbah, Sleman" },
+      
+      // Bantul (7 masjid)
+      { name: "Masjid Khalid Bin Walid", lat: -7.9020034, lng: 110.3214508, region: "Bantul", address: "Karasan, Palbapang, Bantul, Bantul" },
+      { name: "Masjid Al-Dzikro", lat: -7.8671655, lng: 110.3744237, region: "Bantul", address: "Jl. Imogiri Barat Km.8, Sudimoro, Timbulharjo, Sewon, Bantul" },
+      { name: "Masjid Al-Munir Iroyudan", lat: -7.8798425, lng: 110.3124088, region: "Bantul", address: "Jl. Guwosari Raya, Iroyudan, Guwosari, Pajangan, Bantul" },
+      { name: "Masjid Nurul Iman", lat: -7.8382236, lng: 110.3574194, region: "Bantul", address: "Jl. KH. Ali Maksum No.99s, Palem Sewu, Panggungharjo, Sewon, Bantul" },
+      { name: "Masjid Al-Aziz", lat: -7.8426355, lng: 110.3323460, region: "Bantul", address: "Jl. Kasongan, Jerontabag, Bangunjiwo, Kasihan, Bantul" },
+      { name: "Masjid Zaid Bin Tsabit", lat: -7.8490129, lng: 110.3644456, region: "Bantul", address: "Jl. Tarudan, Jurug, Bangunharjo, Sewon, Bantul" },
+      { name: "Masjid At-Taqwa Payak", lat: -7.8324550, lng: 110.4617267, region: "Bantul", address: "Jl. Wonosari Km.12,5, Payak, Srimulyo, Piyungan, Bantul" },
+      
+      // Kulon Progo (2 masjid)
+      { name: "Masjid Agung Wates", lat: -7.857236, lng: 110.160432, region: "Kulon Progo", address: "Jl. KH. Wahid Hasyim, Wates, Kulon Progo" },
+      { name: "Masjid Besar Al-Barokah", lat: -7.812934, lng: 110.214563, region: "Kulon Progo", address: "Sentolo, Kulon Progo" },
+      
+      // Gunungkidul (3 masjid)
+      { name: "Masjid Sulaiman Putat", lat: -7.8709266, lng: 110.5237883, region: "Gunungkidul", address: "Putat Wetan, Putat, Patuk, Gunungkidul" },
+      { name: "Masjid Jami Al-Mukminun", lat: -7.8597188, lng: 110.5043909, region: "Gunungkidul", address: "Jl. Nasional III, Karang Sari, Nglanggeran, Patuk, Gunungkidul" },
+      { name: "Masjid Sunan Kalijaga", lat: -8.0338189, lng: 110.4640961, region: "Gunungkidul", address: "Blimbing Girisekar, Panggang, Gunungkidul" }
+    ];
+    
+    // =========== VARIABEL LAYER ===========
+    var regionLayers = {};
+    var mosqueLayers = {};
+    var activeRegions = new Set(Object.keys(regionColors));
+    var iconMasjid = null;
+    var layerControl = null;
+    var isAllHidden = false;
+    
+    // =========== KOMPAS LEAFLET CONTROL ===========
+    var CompassControl = L.Control.extend({
+      options: {
+        position: 'topright'
+      },
+
+      onAdd: function(map) {
+        var container = L.DomUtil.create('div', 'leaflet-bar leaflet-control compass-control');
+        
+        var wrapper = L.DomUtil.create('div', 'compass-wrapper', container);
+        
+        var compass = L.DomUtil.create('div', 'compass', wrapper);
+        
+        // Add lines
+        var lineNS = L.DomUtil.create('div', 'compass-line ns', compass);
+        var lineEW = L.DomUtil.create('div', 'compass-line ew', compass);
+        
+        // Add directions
+        var n = L.DomUtil.create('div', 'compass-direction compass-n', compass);
+        n.innerHTML = 'N';
+        
+        var e = L.DomUtil.create('div', 'compass-direction compass-e', compass);
+        e.innerHTML = 'E';
+        
+        var s = L.DomUtil.create('div', 'compass-direction compass-s', compass);
+        s.innerHTML = 'S';
+        
+        var w = L.DomUtil.create('div', 'compass-direction compass-w', compass);
+        w.innerHTML = 'W';
+        
+        // Add needle
+        var needle = L.DomUtil.create('div', 'compass-needle', compass);
+        var center = L.DomUtil.create('div', 'compass-center', compass);
+        
+        // Add degree display
+        var degree = L.DomUtil.create('div', 'compass-degree', wrapper);
+        degree.innerHTML = '0°';
+        degree.id = 'leafletCompassDegree';
+        
+        // Simpan referensi ke elemen
+        this.needle = needle;
+        this.degree = degree;
+        
+        // Mencegah event klik pada kompas mempengaruhi peta
+        L.DomEvent.disableClickPropagation(container);
+        L.DomEvent.on(container, 'click', function(e) {
+          L.DomEvent.stopPropagation(e);
+          // Reset ke Utara saat kompas diklik
+          if (map.setBearing) {
+            map.setBearing(0);
+          } else {
+            // Fallback untuk peta non-rotasi
+            map.setView(map.getCenter(), map.getZoom());
+          }
+          
+          // Efek visual
+          container.style.transform = 'scale(0.95)';
+          needle.style.transition = 'transform 0.3s ease';
+          
+          setTimeout(() => {
+            container.style.transform = '';
+            needle.style.transition = 'transform 0.5s ease';
+          }, 300);
+        });
+        
+        // Efek hover
+        L.DomEvent.on(container, 'mouseenter', function() {
+          container.style.backgroundColor = '#f8f9fa';
+        });
+        
+        L.DomEvent.on(container, 'mouseleave', function() {
+          container.style.backgroundColor = '';
+        });
+        
+        return container;
+      },
+
+      updateCompass: function(bearing) {
+        if (this.needle) {
+          // Rotasi jarum kompas
+          this.needle.style.transform = `translate(-50%, -50%) rotate(${bearing}deg)`;
+        }
+        
+        if (this.degree) {
+          // Update derajat
+          var degree = Math.round(bearing);
+          this.degree.innerHTML = degree + '°';
+          
+          // Warna berbeda berdasarkan derajat
+          if (degree === 0 || degree === 360) {
+            this.degree.style.color = '#e74c3c'; // Merah untuk Utara
+          } else if (degree === 90) {
+            this.degree.style.color = '#2ecc71'; // Hijau untuk Timur
+          } else if (degree === 180) {
+            this.degree.style.color = '#3498db'; // Biru untuk Selatan
+          } else if (degree === 270) {
+            this.degree.style.color = '#f39c12'; // Oranye untuk Barat
+          } else {
+            this.degree.style.color = '#718096'; // Abu-abu untuk lainnya
+          }
+        }
+      }
+    });
+
+    // Buat instance kompas
+    var compassControl = new CompassControl();
+    
+    // Tambahkan kompas ke peta
+    compassControl.addTo(map);
+    
+    // Update kompas saat peta bergerak
+    map.on('move', function() {
+      // Untuk peta Leaflet standar, kita bisa mendapatkan bearing dari transformasi
+      var container = map.getContainer();
+      var transform = container.style.transform;
+      var bearing = 0;
+      
+      // Coba ekstrak rotasi dari transform CSS
+      if (transform) {
+        var match = transform.match(/rotate\(([-]?\d+)deg\)/);
+        if (match) {
+          bearing = parseInt(match[1]);
+        }
+      }
+      
+      // Update kompas
+      compassControl.updateCompass(bearing);
+    });
+    
+    // Inisialisasi kompas
+    setTimeout(function() {
+      compassControl.updateCompass(0);
+    }, 100);
+    
+    // =========== GLOBAL DATA MANAGER ===========
+    var dataManager = {
+      // Update semua panel
+      updateAllPanels: function() {
+        // Update statistik
+        document.getElementById('totalMasjid').textContent = locations.length;
+        document.getElementById('activeRegions').textContent = activeRegions.size;
+        document.getElementById('infoTotalMasjid').textContent = locations.length;
+        
+        // Update kontrol wilayah
+        this.updateRegionControls();
+        
+        // Update tombol
+        this.updateToggleButton();
+      },
+      
+      // Update tombol toggle
+      updateToggleButton: function() {
+        const btn = document.getElementById('toggleVisibility');
+        if (!btn) return;
+        
+        if (isAllHidden) {
+          btn.innerHTML = '<i class="fas fa-eye"></i> Tampilkan Semua';
+          btn.classList.remove('active');
+        } else {
+          btn.innerHTML = '<i class="fas fa-eye-slash"></i> Sembunyikan Semua';
+          btn.classList.add('active');
+        }
+      },
+      
+      // Update kontrol wilayah
+      updateRegionControls: function() {
+        var controlsDiv = document.getElementById('regionControls');
+        if (!controlsDiv) return;
+        
+        controlsDiv.innerHTML = '';
+        
+        Object.keys(regionColors).forEach(function(regionName) {
+          var regionColor = regionColors[regionName];
+          var info = regionInfo[regionName] || { area: 'N/A', mosqueCount: 0 };
+          
+          var controlItem = document.createElement('div');
+          controlItem.className = 'region-control-item ' + (activeRegions.has(regionName) ? 'active' : '');
+          controlItem.dataset.region = regionName;
+          
+          controlItem.innerHTML = `
+            <div class="region-color-box" style="background-color: ${regionColor};"></div>
+            <div class="region-info">
+              <div class="region-name">${regionName}</div>
+              <div class="region-stats">
+                <span class="region-count">${info.mosqueCount} masjid</span>
+                <span class="region-area">${info.area}</span>
+              </div>
+            </div>
+            <button class="zoom-btn" title="Zoom ke ${regionName}">
+              <i class="fas fa-search"></i>
+            </button>
+          `;
+          
+          // Klik pada item wilayah
+          controlItem.addEventListener('click', function(e) {
+            if (!e.target.classList.contains('zoom-btn')) {
+              toggleRegion(regionName);
+            }
+          });
+          
+          // Tombol zoom
+          controlItem.querySelector('.zoom-btn').addEventListener('click', function(e) {
+            e.stopPropagation();
+            zoomToRegion(regionName);
+          });
+          
+          controlsDiv.appendChild(controlItem);
+        });
+      }
+    };
+    
+    // =========== BUAT ICON MASJID ===========
+    function createMosqueIcon() {
+      return L.icon({
+        iconUrl: 'assets/tanda_masjid.png',
+        iconSize: [35, 35],
+        iconAnchor: [17, 35],
+        popupAnchor: [0, -30]
+      });
+    }
+    
+    // =========== LOAD GEOJSON ===========
+    function loadGeoJSON() {
+      fetch('assets/wilayah_kab_jogja.geojson')
+        .then(res => {
+          if (!res.ok) throw new Error('File GeoJSON tidak ditemukan');
+          return res.json();
+        })
+        .then(data => {
+          console.log("GeoJSON loaded successfully:", data);
+          
+          // Buat layer untuk setiap wilayah dari GeoJSON
+          data.features.forEach(function(feature) {
+            var regionName = feature.properties.kab_kota;
+            if (regionName && regionColors[regionName]) {
+              createRegionLayerFromGeoJSON(regionName, feature);
+            }
+          });
+          
+          // Inisialisasi semua panel
+          dataManager.updateAllPanels();
+          createMosqueLayers();
+          fitBoundsToRegions();
+          
+          // Buat layer control setelah semua layer siap
+          createLayerControl();
+          
+        })
+        .catch(err => {
+          console.warn("Gagal memuat GeoJSON:", err);
+          createFallbackRegions();
+        });
+    }
+    
+    // =========== CREATE REGION LAYER DARI GEOJSON ===========
+    function createRegionLayerFromGeoJSON(regionName, feature) {
+      var color = regionColors[regionName] || '#CCCCCC';
+      
+      var layer = L.geoJSON(feature, {
+        style: function(feature) {
+          return {
+            fillColor: color,
+            color: color,
+            fillOpacity: 0.2,
+            weight: 1.5,
+            opacity: 0.8
+          };
+        },
+        onEachFeature: function(feature, layer) {
+          // Popup info wilayah
+          layer.bindPopup(`
+            <div style="text-align: center; min-width: 220px;">
+              <h3 style="color: ${color}; margin-bottom: 12px;">${regionName}</h3>
+              <p style="margin-bottom: 8px;"><strong>Luas Wilayah:</strong> ${regionInfo[regionName]?.area || 'N/A'}</p>
+              <p style="margin-bottom: 8px;"><strong>Jumlah Masjid:</strong> ${regionInfo[regionName]?.mosqueCount || 0}</p>
+              <button onclick="window.zoomToRegion('${regionName}')" 
+                      style="margin-top: 10px; padding: 10px 16px; background: ${color}; color: white; border: none; border-radius: 6px; cursor: pointer; font-size: 14px;">
+                <i class="fas fa-search"></i> Zoom ke Wilayah
+              </button>
+            </div>
+          `);
+          
+          // Efek hover
+          layer.on('mouseover', function(e) {
+            e.target.setStyle({
+              fillOpacity: 0.3,
+              weight: 2.5
+            });
+            highlightRegion(regionName);
+          });
+          
+          layer.on('mouseout', function(e) {
+            if (!activeRegions.has(regionName)) {
+              e.target.setStyle({
+                fillOpacity: 0.1,
+                weight: 1
+              });
+            } else {
+              e.target.setStyle({
+                fillOpacity: 0.2,
+                weight: 1.5
+              });
+            }
+            unhighlightRegion(regionName);
+          });
+          
+          // Klik wilayah
+          layer.on('click', function(e) {
+            toggleRegion(regionName);
+          });
+        }
+      });
+      
+      regionLayers[regionName] = layer;
+      layer.addTo(map);
+    }
+    
+    // =========== CREATE FALLBACK REGIONS ===========
+    function createFallbackRegions() {
+      console.log("Membuat fallback regions...");
+      
+      var fallbackBounds = {
+        'Kota Yogyakarta': [[-7.75, 110.34], [-7.85, 110.42]],
+        'Sleman': [[-7.60, 110.32], [-7.80, 110.45]],
+        'Bantul': [[-7.90, 110.32], [-8.05, 110.42]],
+        'Kulon Progo': [[-7.80, 110.15], [-7.95, 110.30]],
+        'Gunungkidul': [[-7.90, 110.40], [-8.20, 110.60]]
+      };
+      
+      Object.keys(fallbackBounds).forEach(function(regionName) {
+        var color = regionColors[regionName] || '#CCCCCC';
+        
+        var layer = L.rectangle(fallbackBounds[regionName], {
+          fillColor: color,
+          color: color,
+          fillOpacity: 0.2,
+          weight: 1.5,
+          opacity: 0.8
+        });
+        
+        layer.bindPopup(`
+          <div style="text-align: center;">
+            <h3 style="color: ${color}; margin-bottom: 12px;">${regionName}</h3>
+            <p style="margin-bottom: 8px;"><strong>Luas Wilayah:</strong> ${regionInfo[regionName]?.area || 'N/A'}</p>
+            <p style="margin-bottom: 8px;"><strong>Jumlah Masjid:</strong> ${regionInfo[regionName]?.mosqueCount || 0}</p>
+            <button onclick="window.zoomToRegion('${regionName}')" 
+                    style="margin-top: 10px; padding: 10px 16px; background: ${color}; color: white; border: none; border-radius: 6px; cursor: pointer; font-size: 14px;">
+              <i class="fas fa-search"></i> Zoom ke Wilayah
+            </button>
+          </div>
+        `);
+        
+        // Efek hover
+        layer.on('mouseover', function(e) {
+          e.target.setStyle({
+            fillOpacity: 0.3,
+            weight: 2.5
+          });
+          highlightRegion(regionName);
+        });
+        
+        layer.on('mouseout', function(e) {
+          if (!activeRegions.has(regionName)) {
+            e.target.setStyle({
+              fillOpacity: 0.1,
+              weight: 1
+            });
+          } else {
+            e.target.setStyle({
+              fillOpacity: 0.2,
+              weight: 1.5
+            });
+          }
+          unhighlightRegion(regionName);
+        });
+        
+        layer.on('click', function(e) {
+          toggleRegion(regionName);
+        });
+        
+        regionLayers[regionName] = layer;
+        layer.addTo(map);
+      });
+      
+      dataManager.updateAllPanels();
+      createMosqueLayers();
+      fitBoundsToRegions();
+      createLayerControl();
+    }
+    
+    // =========== CREATE MOSQUE LAYERS ===========
+    function createMosqueLayers() {
+      // Buat icon masjid
+      iconMasjid = createMosqueIcon();
+      
+      // Inisialisasi layer untuk setiap wilayah
+      Object.keys(regionColors).forEach(function(regionName) {
+        mosqueLayers[regionName] = L.layerGroup();
+      });
+      
+      // Tambahkan marker masjid ke layer masing-masing
+      locations.forEach(function(mosque) {
+        var marker = null;
+        
+        try {
+          marker = L.marker([mosque.lat, mosque.lng], { icon: iconMasjid });
+        } catch (e) {
+          // Fallback jika icon gagal dibuat
+          console.warn("Gagal membuat icon custom, menggunakan marker default:", e);
+          marker = L.marker([mosque.lat, mosque.lng]);
+        }
+        
+        var regionColor = regionColors[mosque.region] || '#CCCCCC';
+        
+        marker.bindPopup(
+          "<div style='min-width: 250px;'><b>" + mosque.name + "</b><br>" +
+          "Alamat: " + mosque.address + "<br>" +
+          "Wilayah: " + mosque.region + "<br>" +
+          "Jumlah Masjid di Wilayah: " + (regionInfo[mosque.region]?.mosqueCount || 0) + "<br>" +
+          "Koordinat: " + mosque.lat.toFixed(6) + ", " + mosque.lng.toFixed(6) + "<br>" +
+          "<a href='https://www.google.com/maps?q=" + mosque.lat + "," + mosque.lng + "' target='_blank' style='color:#4facfe; text-decoration: none;'>" +
+          "<i class='fas fa-map-marker-alt'></i> Lihat di Google Maps</a></div>"
+        );
+        
+        marker.bindTooltip("<b>" + mosque.name + "</b><br>" + mosque.region);
+        
+        if (mosqueLayers[mosque.region]) {
+          marker.addTo(mosqueLayers[mosque.region]);
+        }
+      });
+      
+      // Tambahkan semua layer masjid ke peta
+      Object.values(mosqueLayers).forEach(function(layer) {
+        layer.addTo(map);
+      });
+    }
+    
+    // =========== FUNGSI TOGGLE WILAYAH ===========
+    window.toggleRegion = function(regionName) {
+      if (activeRegions.has(regionName)) {
+        // Nonaktifkan wilayah
+        activeRegions.delete(regionName);
+        map.removeLayer(regionLayers[regionName]);
+        map.removeLayer(mosqueLayers[regionName]);
+        
+        if (regionLayers[regionName]) {
+          regionLayers[regionName].setStyle({ fillOpacity: 0.1, weight: 1 });
+        }
+      } else {
+        // Aktifkan wilayah
+        activeRegions.add(regionName);
+        if (regionLayers[regionName]) {
+          regionLayers[regionName].addTo(map);
+          regionLayers[regionName].setStyle({ fillOpacity: 0.2, weight: 1.5 });
+        }
+        if (mosqueLayers[regionName]) {
+          mosqueLayers[regionName].addTo(map);
+        }
+      }
+      
+      // Update semua panel
+      dataManager.updateAllPanels();
+    };
+    
+    // =========== FUNGSI ZOOM KE WILAYAH ===========
+    window.zoomToRegion = function(regionName) {
+      if (regionLayers[regionName]) {
+        var bounds = regionLayers[regionName].getBounds();
+        map.fitBounds(bounds, { 
+          padding: [50, 50],
+          animate: true,
+          duration: 1
+        });
+        
+        // Flash efek pada layer
+        flashRegion(regionName);
+        
+        // Aktifkan wilayah jika belum aktif
+        if (!activeRegions.has(regionName)) {
+          toggleRegion(regionName);
+        }
+      }
+    };
+    
+    // =========== FLASH EFFECT ===========
+    function flashRegion(regionName) {
+      if (regionLayers[regionName]) {
+        var originalStyle = { fillOpacity: 0.2, weight: 1.5 };
+        var flashStyle = { fillOpacity: 0.4, weight: 3 };
+        
+        // Flash 3 kali
+        for (var i = 0; i < 3; i++) {
+          setTimeout(() => {
+            if (regionLayers[regionName]) {
+              regionLayers[regionName].setStyle(flashStyle);
+            }
+          }, i * 400);
+          setTimeout(() => {
+            if (regionLayers[regionName] && activeRegions.has(regionName)) {
+              regionLayers[regionName].setStyle(originalStyle);
+            }
+          }, i * 400 + 200);
+        }
+      }
+    }
+    
+    // =========== HIGHLIGHT WILAYAH ===========
+    function highlightRegion(regionName) {
+      var item = document.querySelector(`[data-region="${regionName}"]`);
+      if (item) {
+        item.style.transform = 'translateX(5px)';
+      }
+    }
+    
+    function unhighlightRegion(regionName) {
+      var item = document.querySelector(`[data-region="${regionName}"]`);
+      if (item) {
+        item.style.transform = '';
+      }
+    }
+    
+    // =========== TOGGLE SEMUA WILAYAH ===========
+    function toggleAllRegions() {
+      if (isAllHidden) {
+        // Tampilkan semua wilayah
+        Object.keys(regionColors).forEach(function(regionName) {
+          if (!activeRegions.has(regionName)) {
+            toggleRegion(regionName);
+          }
+        });
+        isAllHidden = false;
+      } else {
+        // Sembunyikan semua wilayah
+        var regionsToHide = Array.from(activeRegions);
+        regionsToHide.forEach(function(regionName) {
+          toggleRegion(regionName);
+        });
+        isAllHidden = true;
+      }
+      
+      dataManager.updateToggleButton();
+    }
+    
+    // =========== FIT BOUNDS KE SEMUA WILAYAH ===========
+    function fitBoundsToRegions() {
+      var bounds = L.latLngBounds();
+      Object.values(regionLayers).forEach(function(layer) {
+        if (layer.getBounds) {
+          bounds.extend(layer.getBounds());
+        }
+      });
+      
+      if (!bounds.isValid()) {
+        bounds = L.latLngBounds([-7.2, 110.1], [-8.2, 110.6]);
+      }
+      
+      map.fitBounds(bounds.pad(0.1));
+    }
+    
+    // =========== CREATE LAYER CONTROL ===========
+    function createLayerControl() {
+      // Overlay Layers
+      var overlayLayers = {
+        'Batas Wilayah': L.layerGroup(Object.values(regionLayers)),
+        'Lokasi Masjid': L.layerGroup(Object.values(mosqueLayers))
+      };
+      
+      // Buat layer control
+      layerControl = L.control.layers(baseMaps, overlayLayers, {
+        collapsed: true,
+        position: 'topright'
+      }).addTo(map);
+    }
+    
+    // =========== TOMBOL TOGGLE VISIBILITY ===========
+    document.getElementById('toggleVisibility').addEventListener('click', function() {
+      // Animasi tombol
+      this.style.transform = 'scale(0.95)';
+      setTimeout(() => {
+        this.style.transform = '';
+      }, 200);
+      
+      toggleAllRegions();
+    });
+    
+    // =========== TOMBOL TOGGLE SIDEBAR ===========
+    document.getElementById('toggleSidebar').addEventListener('click', function() {
+      var sidebar = document.getElementById('sidebar');
+      if (sidebar.style.display === 'none' || sidebar.style.display === '') {
+        sidebar.style.display = 'block';
+        this.style.left = '350px';
+        this.innerHTML = '<i class="fas fa-chevron-left"></i>';
+      } else {
+        sidebar.style.display = 'none';
+        this.style.left = '20px';
+        this.innerHTML = '<i class="fas fa-layer-group"></i>';
+      }
+    });
+    
+    // =========== TOMBOL RESET VIEW ===========
+    document.getElementById('resetNorth').addEventListener('click', function() {
+      fitBoundsToRegions();
+      
+      // Reset bearing jika ada
+      if (map.setBearing) {
+        map.setBearing(0);
+      }
+      
+      // Update kompas
+      compassControl.updateCompass(0);
+      
+      // Add visual feedback
+      this.style.transform = 'rotate(360deg)';
+      this.style.transition = 'transform 0.5s ease';
+      
+      setTimeout(() => {
+        this.style.transform = 'rotate(0deg)';
+      }, 500);
+    });
+
+    // =========== INISIALISASI ===========
+    loadGeoJSON();
+    
+    console.log('WebGIS Peta Masjid DIY siap!');
+  </script>
+</body>
+</html>
